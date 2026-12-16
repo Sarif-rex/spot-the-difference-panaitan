@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panaitan Night Sky — Spot the Difference</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,#1d3a6e,#070d1f 65%);color:#eef4ff;min-height:100vh}
+.wrap{max-width:1180px;margin:auto;padding:26px 18px 34px}header{display:flex;justify-content:space-between;gap:16px;align-items:end;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(28px,4vw,46px);letter-spacing:-.03em}h1 span{color:#ffd166}.sub{opacity:.82;margin-top:6px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.pill{background:#ffffff14;border:1px solid #ffffff24;border-radius:999px;padding:9px 14px;font-weight:700}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}@media(max-width:760px){.boards{grid-template-columns:1fr}}
+.card{background:#0d1830;border:1px solid #ffffff22;border-radius:20px;padding:12px;box-shadow:0 18px 50px #0008}.label{font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.75;margin:2px 4px 10px}
+svg{width:100%;height:auto;display:block;border-radius:14px;cursor:crosshair;background:#0a1a3a;outline:none}
+svg:focus{box-shadow:0 0 0 3px #ffd16688}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}button{border:0;border-radius:999px;padding:11px 18px;font-weight:800;cursor:pointer;background:#ffd166;color:#201600}button.alt{background:#ffffff18;color:#fff;border:1px solid #ffffff2a}
+button:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
+#msg{font-weight:700}.win{display:none;margin-top:16px;background:linear-gradient(90deg,#123d2b,#14532d);border:1px solid #4ade8066;padding:16px;border-radius:16px;font-size:18px}
+.keys{margin-top:14px;opacity:.75;font-size:14px}.keys b{color:#ffd166}
+.marker{fill:none;stroke:#ffd166;stroke-width:4;filter:drop-shadow(0 0 5px #ffd166)}.hintmark{fill:none;stroke:#7dd3fc;stroke-width:3;stroke-dasharray:6 5}
+.cursor{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:4 4;opacity:.9;pointer-events:none}
+.shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+</style></head><body><div class="wrap">
+<header><div><h1>Panaitan <span>Night Sky</span></h1><div class="sub">Find 7 differences between the two village nights. Click either picture, or use the keyboard.</div></div>
+<div class="stats"><div class="pill">Found <span id="found">0</span>/7</div><div class="pill">Remaining <span id="left">7</span></div><div class="pill">⏱ <span id="time">00:00</span></div><div class="pill">Mistakes <span id="miss">0</span></div></div></header>
+<div class="boards"><div class="card"><div class="label">Original</div><svg id="a" viewBox="0 0 400 300" role="img" aria-label="Original night scene" tabindex="0"></svg></div>
+<div class="card"><div class="label">Changed</div><svg id="b" viewBox="0 0 400 300" role="img" aria-label="Changed night scene" tabindex="0"></svg></div></div>
+<div class="bar"><button id="hint">💡 Hint (H)</button><button class="alt" id="restart">↻ Restart (R)</button><button class="alt" id="sound">🔊 Sound on</button><span id="msg">The moon, the cat and the telescope are hiding secrets…</span></div>
+<div class="win" id="win"></div>
+<div class="keys">Keyboard: <b>←↑↓→</b> move the ring on a picture · <b>Enter</b> mark a difference · <b>H</b> hint · <b>R</b> restart · <b>Tab</b> switch picture</div>
+</div>
+<script>
+const NS='http://www.w3.org/2000/svg';
+const diffs=[
+ {x:322,y:58,r:24,name:'moon crater'},
+ {x:82,y:52,r:20,name:'missing bright star'},
+ {x:150,y:205,r:22,name:'window light'},
+ {x:255,y:238,r:24,name:'cat colour'},
+ {x:52,y:190,r:24,name:'red fruit on the tree'},
+ {x:338,y:205,r:28,name:'telescope colour'},
+ {x:205,y:82,r:30,name:'shooting star'}];
+let found=new Set(),miss=0,sec=0,timer=null,soundOn=true,audio=null;
+let cursor={board:'a',x:200,y:150};
+function el(svg,tag,attrs,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text)e.textContent=text;svg.appendChild(e);return e}
+function star(svg,x,y,s,c='#fff7cc'){el(svg,'path',{d:`M${x} ${y-s} L${x+s*.28} ${y-s*.28} L${x+s} ${y} L${x+s*.28} ${y+s*.28} L${x} ${y+s} L${x-s*.28} ${y+s*.28} L${x-s} ${y} L${x-s*.28} ${y-s*.28} Z`,fill:c})}
+function tone(freq,dur,type='sine',gain=.12,when=0){if(!soundOn)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const t=audio.currentTime+when,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+dur)}catch(e){}}
+function scene(id,changed){
+ const svg=document.getElementById(id);svg.innerHTML='';
+ const defs=el(svg,'defs',{});const g=el(defs,'linearGradient',{id:'sky'+id,x1:0,y1:0,x2:0,y2:1});
+ el(g,'stop',{offset:'0%','stop-color':'#071633'});el(g,'stop',{offset:'70%','stop-color':'#173a6b'});el(g,'stop',{offset:'100%','stop-color':'#2b4c7e'});
+ el(svg,'rect',{x:0,y:0,width:400,height:300,fill:`url(#sky${id})`});
+ let seed=7;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+ for(let i=0;i<85;i++){const x=rnd()*400,y=rnd()*175,r=rnd()*1.7+.5;el(svg,'circle',{cx:x,cy:y,r,fill:'#fff',opacity:.45+rnd()*.55})}
+ if(!changed)star(svg,82,52,11); else star(svg,82,52,4,'#9db8dd');
+ if(changed){el(svg,'path',{d:'M178 98 L232 66',stroke:'#fff','stroke-width':3,'stroke-linecap':'round'});star(svg,238,63,9)}
+ el(svg,'circle',{cx:322,cy:58,r:34,fill:'#ffe9a8'});el(svg,'circle',{cx:310,cy:48,r:6,fill:'#e8cf8b'});el(svg,'circle',{cx:334,cy:72,r:5,fill:'#e8cf8b'});
+ if(!changed)el(svg,'circle',{cx:322,cy:58,r:8,fill:'#dfc37d'});
+ el(svg,'ellipse',{cx:105,cy:105,rx:55,ry:15,fill:'#ffffff',opacity:.16});el(svg,'ellipse',{cx:285,cy:118,rx:70,ry:17,fill:'#ffffff',opacity:.13});
+ el(svg,'path',{d:'M0 218 Q90 178 185 214 T400 205 V300 H0 Z',fill:'#123524'});
+ el(svg,'path',{d:'M0 248 Q120 220 235 246 T400 240 V300 H0 Z',fill:'#0b2a1c'});
+ el(svg,'rect',{x:47,y:190,width:10,height:62,rx:4,fill:'#5b3a24'});
+ [[52,158,38],[28,182,27],[78,182,28]].forEach(c=>el(svg,'circle',{cx:c[0],cy:c[1],r:c[2],fill:'#17603a'}));
+ if(!changed)[[38,166],[64,150],[76,190]].forEach(p=>el(svg,'circle',{cx:p[0],cy:p[1],r:6,fill:'#ef4444'}));
+ el(svg,'rect',{x:118,y:190,width:82,height:62,rx:4,fill:'#f3d9b6'});
+ el(svg,'path',{d:'M108 194 L159 158 L210 194 Z',fill:'#8b3a2a'});
+ el(svg,'rect',{x:132,y:205,width:28,height:28,rx:3,fill:changed?'#334155':'#ffd166',stroke:'#7c4a21','stroke-width':3});
+ el(svg,'rect',{x:172,y:211,width:20,height:41,rx:3,fill:'#7c4a21'});el(svg,'circle',{cx:187,cy:232,r:2.5,fill:'#ffd166'});
+ for(let x=8;x<400;x+=28)el(svg,'rect',{x,y:262,width:5,height:24,rx:2,fill:'#8a623d'});
+ el(svg,'rect',{x:0,y:272,width:400,height:5,fill:'#8a623d'});
+ el(svg,'path',{d:'M178 300 L188 252 H205 L228 300 Z',fill:'#c9b18c',opacity:.75});
+ const cat=changed?'#f59e0b':'#e5e7eb';
+ el(svg,'ellipse',{cx:255,cy:245,rx:24,ry:14,fill:cat});el(svg,'circle',{cx:276,cy:234,r:12,fill:cat});
+ el(svg,'path',{d:'M268 226 L264 214 L276 221 M282 224 L288 213 L290 226',fill:cat});
+ el(svg,'path',{d:'M233 242 Q214 232 220 216',fill:'none',stroke:cat,'stroke-width':7,'stroke-linecap':'round'});
+ el(svg,'circle',{cx:272,cy:233,r:2,fill:'#111'});el(svg,'circle',{cx:282,cy:233,r:2,fill:'#111'});
+ const tube=changed?'#38bdf8':'#f97316';
+ el(svg,'path',{d:'M312 218 L362 184 L374 198 L326 232 Z',fill:tube});el(svg,'circle',{cx:368,cy:191,r:10,fill:'#e0f2fe',stroke:tube,'stroke-width':5});
+ el(svg,'path',{d:'M332 226 L316 262 M338 228 L352 262 M335 227 L335 262',stroke:'#d6d3d1','stroke-width':5,'stroke-linecap':'round'});
+ [[96,244],[228,202],[368,252],[24,236]].forEach(p=>el(svg,'circle',{cx:p[0],cy:p[1],r:3,fill:'#fde68a',opacity:.9}));
+}
+function render(){scene('a',false);scene('b',true);found.forEach(i=>mark(i));drawCursor();update()}
+function mark(i){['a','b'].forEach(id=>el(document.getElementById(id),'circle',{cx:diffs[i].x,cy:diffs[i].y,r:diffs[i].r,class:'marker'}))}
+function drawCursor(){document.querySelectorAll('.cursor').forEach(c=>c.remove());
+ el(document.getElementById(cursor.board),'circle',{cx:cursor.x,cy:cursor.y,r:16,class:'cursor'})}
+function update(){document.getElementById('found').textContent=found.size;document.getElementById('left').textContent=7-found.size;document.getElementById('miss').textContent=miss}
+function guess(x,y,board){
+ const i=diffs.findIndex((d,j)=>!found.has(j)&&Math.hypot(x-d.x,y-d.y)<=d.r);
+ if(i>=0){found.add(i);mark(i);drawCursor();document.getElementById('msg').textContent='Found: '+diffs[i].name+' ✨';tone(880,.18);tone(1320,.22,'sine',.1,.09);update();
+  if(found.size===7){clearInterval(timer);const w=document.getElementById('win');w.style.display='block';
+   w.textContent=`🌙 All 7 found in ${document.getElementById('time').textContent} with ${miss} mistake${miss===1?'':'s'}. The Panaitan night is yours.`;
+   [523,659,784,1047].forEach((f,k)=>tone(f,.3,'triangle',.12,k*.13))}}
+ else{miss++;document.getElementById('msg').textContent='Not there — look again 👀';tone(196,.16,'square',.05);
+  const card=document.getElementById(board).parentElement;card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');update()}}
+function click(e){const svg=e.currentTarget,pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+ cursor={board:svg.id,x:p.x,y:p.y};drawCursor();guess(p.x,p.y,svg.id)}
+function hint(){const i=diffs.findIndex((d,j)=>!found.has(j));if(i<0)return;tone(660,.15,'triangle',.08);
+ ['a','b'].forEach(id=>{const c=el(document.getElementById(id),'circle',{cx:diffs[i].x,cy:diffs[i].y,r:diffs[i].r+8,class:'hintmark'});setTimeout(()=>c.remove(),1400)});
+ document.getElementById('msg').textContent='Hint: check around the dashed circle 💡'}
+function start(){found=new Set();miss=0;sec=0;clearInterval(timer);document.getElementById('win').style.display='none';
+ document.getElementById('time').textContent='00:00';document.getElementById('msg').textContent='The moon, the cat and the telescope are hiding secrets…';render();
+ timer=setInterval(()=>{sec++;document.getElementById('time').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')},1000)}
+document.getElementById('a').addEventListener('click',click);document.getElementById('b').addEventListener('click',click);
+document.getElementById('restart').onclick=start;
+document.getElementById('hint').onclick=hint;
+document.getElementById('sound').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊 Sound on':'🔇 Sound off';if(soundOn)tone(880,.12)};
+['a','b'].forEach(id=>document.getElementById(id).addEventListener('focus',()=>{cursor.board=id;drawCursor()}));
+document.addEventListener('keydown',e=>{
+ const step=e.shiftKey?2:10;
+ if(e.key==='ArrowLeft'){cursor.x=Math.max(0,cursor.x-step);drawCursor();e.preventDefault()}
+ else if(e.key==='ArrowRight'){cursor.x=Math.min(400,cursor.x+step);drawCursor();e.preventDefault()}
+ else if(e.key==='ArrowUp'){cursor.y=Math.max(0,cursor.y-step);drawCursor();e.preventDefault()}
+ else if(e.key==='ArrowDown'){cursor.y=Math.min(300,cursor.y+step);drawCursor();e.preventDefault()}
+ else if(e.key==='Enter'||e.key===' '){if(document.activeElement&&document.activeElement.tagName==='BUTTON')return;guess(cursor.x,cursor.y,cursor.board);e.preventDefault()}
+ else if(e.key==='h'||e.key==='H')hint();
+ else if(e.key==='r'||e.key==='R')start();
+});
+start();
+</script></body></html>
