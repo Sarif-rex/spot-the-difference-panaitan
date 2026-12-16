@@ -14,12 +14,15 @@ svg:focus{box-shadow:0 0 0 3px #ffd16688}
 button:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
 #msg{font-weight:700}.win{display:none;margin-top:16px;background:linear-gradient(90deg,#123d2b,#14532d);border:1px solid #4ade8066;padding:16px;border-radius:16px;font-size:18px}
 .keys{margin-top:14px;opacity:.75;font-size:14px}.keys b{color:#ffd166}
+.progress{height:8px;border-radius:999px;background:#ffffff14;margin-top:16px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#ffd166,#4ade80);transition:width .35s ease}
 .marker{fill:none;stroke:#ffd166;stroke-width:4;filter:drop-shadow(0 0 5px #ffd166)}.hintmark{fill:none;stroke:#7dd3fc;stroke-width:3;stroke-dasharray:6 5}
 .cursor{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:4 4;opacity:.9;pointer-events:none}
 .shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 </style></head><body><div class="wrap">
 <header><div><h1>Panaitan <span>Night Sky</span></h1><div class="sub">Find 7 differences between the two village nights. Click either picture, or use the keyboard.</div></div>
 <div class="stats"><div class="pill">Found <span id="found">0</span>/7</div><div class="pill">Remaining <span id="left">7</span></div><div class="pill">⏱ <span id="time">00:00</span></div><div class="pill">Mistakes <span id="miss">0</span></div><div class="pill">🏆 Best <span id="best">--:--</span></div></div></header>
+<div class="progress" role="progressbar" aria-label="Differences found" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" id="prog"><i id="progfill"></i></div>
 <div class="boards"><div class="card"><div class="label">Original</div><svg id="a" viewBox="0 0 400 300" role="img" aria-label="Original night scene" tabindex="0"></svg></div>
 <div class="card"><div class="label">Changed</div><svg id="b" viewBox="0 0 400 300" role="img" aria-label="Changed night scene" tabindex="0"></svg></div></div>
 <div class="bar"><button id="hint">💡 Hint (H)</button><button class="alt" id="restart">↻ Restart (R)</button><button class="alt" id="sound">🔊 Sound on</button><span id="msg">The moon, the cat and the telescope are hiding secrets…</span></div>
@@ -79,7 +82,8 @@ function render(){scene('a',false);scene('b',true);found.forEach(i=>mark(i));dra
 function mark(i){['a','b'].forEach(id=>el(document.getElementById(id),'circle',{cx:diffs[i].x,cy:diffs[i].y,r:diffs[i].r,class:'marker'}))}
 function drawCursor(){document.querySelectorAll('.cursor').forEach(c=>c.remove());
  el(document.getElementById(cursor.board),'circle',{cx:cursor.x,cy:cursor.y,r:16,class:'cursor'})}
-function update(){document.getElementById('found').textContent=found.size;document.getElementById('left').textContent=7-found.size;document.getElementById('miss').textContent=miss}
+function update(){document.getElementById('found').textContent=found.size;document.getElementById('left').textContent=7-found.size;document.getElementById('miss').textContent=miss;
+ document.getElementById('progfill').style.width=(found.size/7*100)+'%';document.getElementById('prog').setAttribute('aria-valuenow',found.size)}
 function guess(x,y,board){
  const i=diffs.findIndex((d,j)=>!found.has(j)&&Math.hypot(x-d.x,y-d.y)<=d.r);
  if(i>=0){found.add(i);mark(i);drawCursor();document.getElementById('msg').textContent='Found: '+diffs[i].name+' ✨';tone(880,.18);tone(1320,.22,'sine',.1,.09);update();
