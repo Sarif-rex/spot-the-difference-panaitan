@@ -19,7 +19,7 @@ button:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}
 .shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 </style></head><body><div class="wrap">
 <header><div><h1>Panaitan <span>Night Sky</span></h1><div class="sub">Find 7 differences between the two village nights. Click either picture, or use the keyboard.</div></div>
-<div class="stats"><div class="pill">Found <span id="found">0</span>/7</div><div class="pill">Remaining <span id="left">7</span></div><div class="pill">⏱ <span id="time">00:00</span></div><div class="pill">Mistakes <span id="miss">0</span></div></div></header>
+<div class="stats"><div class="pill">Found <span id="found">0</span>/7</div><div class="pill">Remaining <span id="left">7</span></div><div class="pill">⏱ <span id="time">00:00</span></div><div class="pill">Mistakes <span id="miss">0</span></div><div class="pill">🏆 Best <span id="best">--:--</span></div></div></header>
 <div class="boards"><div class="card"><div class="label">Original</div><svg id="a" viewBox="0 0 400 300" role="img" aria-label="Original night scene" tabindex="0"></svg></div>
 <div class="card"><div class="label">Changed</div><svg id="b" viewBox="0 0 400 300" role="img" aria-label="Changed night scene" tabindex="0"></svg></div></div>
 <div class="bar"><button id="hint">💡 Hint (H)</button><button class="alt" id="restart">↻ Restart (R)</button><button class="alt" id="sound">🔊 Sound on</button><span id="msg">The moon, the cat and the telescope are hiding secrets…</span></div>
@@ -84,7 +84,9 @@ function guess(x,y,board){
  const i=diffs.findIndex((d,j)=>!found.has(j)&&Math.hypot(x-d.x,y-d.y)<=d.r);
  if(i>=0){found.add(i);mark(i);drawCursor();document.getElementById('msg').textContent='Found: '+diffs[i].name+' ✨';tone(880,.18);tone(1320,.22,'sine',.1,.09);update();
   if(found.size===7){clearInterval(timer);const w=document.getElementById('win');w.style.display='block';
-   w.textContent=`🌙 All 7 found in ${document.getElementById('time').textContent} with ${miss} mistake${miss===1?'':'s'}. The Panaitan night is yours.`;
+   const prev=Number(localStorage.getItem('panaitan-best')||0),isBest=!prev||sec<prev;
+   if(isBest){localStorage.setItem('panaitan-best',sec);showBest()}
+   w.textContent=`🌙 All 7 found in ${document.getElementById('time').textContent} with ${miss} mistake${miss===1?'':'s'}.${isBest?' New best time! 🏆':''} The Panaitan night is yours.`;
    [523,659,784,1047].forEach((f,k)=>tone(f,.3,'triangle',.12,k*.13))}}
  else{miss++;document.getElementById('msg').textContent='Not there — look again 👀';tone(196,.16,'square',.05);
   const card=document.getElementById(board).parentElement;card.classList.remove('shake');void card.offsetWidth;card.classList.add('shake');update()}}
@@ -93,7 +95,9 @@ function click(e){const svg=e.currentTarget,pt=svg.createSVGPoint();pt.x=e.clien
 function hint(){const i=diffs.findIndex((d,j)=>!found.has(j));if(i<0)return;tone(660,.15,'triangle',.08);
  ['a','b'].forEach(id=>{const c=el(document.getElementById(id),'circle',{cx:diffs[i].x,cy:diffs[i].y,r:diffs[i].r+8,class:'hintmark'});setTimeout(()=>c.remove(),1400)});
  document.getElementById('msg').textContent='Hint: check around the dashed circle 💡'}
-function start(){found=new Set();miss=0;sec=0;clearInterval(timer);document.getElementById('win').style.display='none';
+function showBest(){const b=Number(localStorage.getItem('panaitan-best')||0);
+ document.getElementById('best').textContent=b?String(Math.floor(b/60)).padStart(2,'0')+':'+String(b%60).padStart(2,'0'):'--:--'}
+function start(){found=new Set();miss=0;sec=0;clearInterval(timer);document.getElementById('win').style.display='none';showBest();
  document.getElementById('time').textContent='00:00';document.getElementById('msg').textContent='The moon, the cat and the telescope are hiding secrets…';render();
  timer=setInterval(()=>{sec++;document.getElementById('time').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')},1000)}
 document.getElementById('a').addEventListener('click',click);document.getElementById('b').addEventListener('click',click);
