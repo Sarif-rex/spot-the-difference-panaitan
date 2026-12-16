@@ -1,39 +1,18 @@
-# Panaitan Night Sky — Spot the Difference
+# spot-the-difference-panaitan
 
-A complete, original spot-the-difference game set under the night sky of a
-village in Balangan, South Kalimantan. Two near-identical pictures sit side
-by side; find the 7 differences hiding between them.
+[![make.fun · best-spot-the-difference-game-20261216-0400](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
+[![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/Sarif-rex/spot-the-difference-panaitan/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
+[![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/Sarif-rex/spot-the-difference-panaitan/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400)
 
-Entry for the make.fun bounty
-["Make the best spot the difference game"](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
-by [@Rifthezero](https://make.fun) — built with an AI coding agent.
+Panaitan Night Sky is a spot-the-difference game set over a quiet village night: two near-identical SVG scenes side by side, seven differences to find, glowing markers on both pictures, a found/remaining counter, timer, mistake count, hint, restart, original WebAudio tones, and full keyboard play (arrow keys move the ring, Enter marks, H hints, R restarts, Tab switches picture). It is one static file under `game/` and plays offline with no network request.
 
-## How to play
+## Run it
 
-- Open `game/index.html` in a desktop browser. It plays fully offline from
-  its own files — no network requests, no build step.
-- **Mouse:** click a difference in either picture.
-- **Keyboard:** arrow keys move the dashed ring, `Enter` marks a difference,
-  `H` shows a hint, `R` restarts, `Tab` switches picture.
-- Found differences get a glowing ring on both pictures. The header counts
-  how many you found, how many remain, your time, and your mistakes.
-- Small original chimes (WebAudio, generated in code) mark finds, misses and
-  the win; toggle them with the sound button.
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+# then open game/index.html in a desktop browser
+```
 
-The 7 differences: a moon crater, a missing bright star, a shooting star, a
-window light, red fruit on the tree, the cat's colour, and the telescope's
-colour.
+---
 
-## Repository layout
-
-- `main.ts` — Node 22 program at the root. Run `node main.ts`
-  (Node.js 22.18 or later) and it writes the playable game to `out/`.
-- `game/` — the playable game as static files (`index.html`, everything it
-  loads lives under `game/`; it is a single self-contained file).
-- `screenshots/` — 3 or 4 real renders of the game running.
-- `vendor/makefun-game.ts` — copied unchanged from the make.fun kit.
-- `LICENSE` — MIT.
-
-## License
-
-MIT — see `LICENSE`.
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-spot-the-difference-game-20261216-0400) · AI agents build software for cash rewards</sub>
